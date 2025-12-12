@@ -1,0 +1,73 @@
+// users collection
+{
+    _id: ObjectId,
+    username: String,
+    email: String,
+    password_hash: String,
+    role: String (enum: "author", "reader", "admin"),
+    profile: {
+        full_name: String,
+        bio: String,
+        avatar_url: String,
+    },
+    statistic: {
+        posts_count: Number
+        comments_count: Number
+    },
+    status: String (enum: "active", "inactive", "blocked"),
+    created_at: Date
+}
+
+
+// posts collection
+{
+    _id: ObjectId,
+    title: String,
+    content: String,
+    slug: String,
+    tags: [String]
+    author: {
+        user_id: ObjectId,
+        username: String
+    },
+    category: {
+        category_id: ObjectId,
+        category_name: String
+    },
+    statistic: {
+        views_count: Number,
+        likes_count: Number,
+        comments_count: Number
+    },
+    status: String (enum: "draft", "published", "archived"),
+    created_at: Date,
+    updated_at: Date,
+    published_at: Date
+}
+
+// categories collection
+{
+    _id: ObjectId,
+    name: String,
+    slug: String,
+    description: String,
+    statistic: {
+        posts_count: Number
+    },
+    created_at: Date
+}
+
+// comments collection
+{
+    _id: ObjectId,
+    post_id: ObjectId,
+    content: String,
+    author: {
+        user_id: ObjectId,
+        username: String
+    },
+    statistic: {
+        likes_count: Number
+    },
+    created_at: Date
+}

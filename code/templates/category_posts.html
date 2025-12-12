@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <base href="/">
+    <title>Blog</title>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <header>
+        <nav class="py-6 px-6 flex justify-around items-center border-b border-gray-200">
+            <a href="/" class="text-xl font-semibold">MongoDB Blog</a>
+            <div class="space-x-6">
+                <input class="py-1 px-2 border border-gray-500 rounded w-1/3" type="search" placeholder="Search...">
+                <a href="/" class="text-lg font-semibold hover:text-gray-500">Home</a>
+                <a href="#" class="text-lg font-semibold hover:text-gray-500">New post</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="px-6 py-6">
+        <div class="m-6 px-6 py-12 bg-gray-100 rounded-xl">
+            <h2 class="mb-12 text-2xl text-center" id="category-header">
+                Latest posts
+            </h2>
+            <div class="grid grid-cols-4 gap-3" id="postsGrid">
+                <!-- Місце де генеруються записи блоку-->
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        function getSlugFromUrl() {
+            const path = window.location.pathname; 
+            const parts = path.split('/'); 
+            return parts[parts.length - 1]; 
+        }
+
+        let allPosts = [];
+        const slug = getSlugFromUrl();
+        
+        async function loadPublishedPosts() {
+
+            if (!slug || slug === 'post') { // Перевірка чи є слаг
+                showError("No post slug provided in URL.");
+                return;
+            }
+
+            try {
+                const response = await fetch(`http://localhost:3000/api/category/${slug}`);
+                if (!response.ok) throw new Error('Network error');
+                
+                allPosts = await response.json();
+                renderAllPosts(allPosts);
+            } catch (error) {
+                alert(`Error: ${error.message}. \n\nCheck if server still running`);
+            }
+        }
+
+        async function renderAllPosts(posts) {
+            const grid = document.getElementById('postsGrid');
+            grid.innerHTML = '';
+
+            if (posts.length == 0){
+                grid.innerHTML = '<div class="mt-12 col-span-4"><h3 class="mb-12 text-xl text-center"> No posts available...</h2></div>';
+                return;
+            }
+
+            document.getElementById('category-header').innerHTML = `${posts[0].category.category_name} Category`;
+
+            posts.forEach((post) => { // можливо потрібно індекс
+                const card = createPostCard(post);
+                grid.appendChild(card);
+            });
+        }
+
+        function createPostCard(post) {
+            const card = document.createElement('article');
+            card.className = 'max-w-sm bg-white rounded-xl shadow-md overflow-hidden border border-gray-100 flex flex-col h-full';
+
+            const imageUrl = 'https://dummyimage.com/400x300/f3fff6/00786F.png&text=Post+Image';
+
+            const shortContent = post.content ? post.content.substring(0, 100) + '...' : 'No description';
+            const date = new Date(post.published_at).toLocaleDateString('uk-UA');
+
+            card.innerHTML = `
+                <div class="group block relative">
+                    <a href="/post/${post.slug}" class=" h-48 overflow-hidden">
+                        <img 
+                        src="${imageUrl}" 
+                        alt="${post.slug}" 
+                                class="w-full h-full object-cover"
+                        />   
+                    </a>
+                    <a href="/category/${slug}">
+                        <span class="absolute top-4 left-4 bg-teal-600/90 text-white text-xs font-bold px-2.5 py-1 rounded-md">
+                            ${post.category.category_name}</a>
+                        </span>
+                    </a>
+                </div>
+
+                <div class="p-5 flex flex-col flex-grow">
+                    <div class="flex items-center justify-between text-xs text-gray-500 mb-3">
+                        <div class="flex items-center gap-1">
+                            <span class="font-medium text-gray-900">@${post.author.username}</span>
+                        </div>
+                        <time datetime="${date}">
+                            ${date}
+                        </time>
+                    </div>
+
+                    <a href="/post/${post.slug}">
+                        <h2 class="text-xl font-bold text-gray-900 mb-2 line-clamp-2">
+                            ${post.title}
+                        </h2>
+                    </a>
+
+                    <p class="text-gray-600 text-sm mb-4 line-clamp-3 flex-grow">
+                        ${shortContent} 
+                    </p>
+
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        ${post.tags ? post.tags.map(tag => `
+                            <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded hover:bg-gray-200 transition-colors cursor-pointer">
+                                #${tag}
+                            </span>`
+                        ).join(''): ''}
+
+                        <!--span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded hover:bg-gray-200 transition-colors cursor-pointer">
+                            #tags
+                        </span-->
+                    </div>
+
+                    <div class="pt-4 border-t border-gray-100 flex items-center justify-between text-gray-500 text-sm">
+                        <div class="flex items-center gap-1" title="Views">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            <span>${post.statistic?.views_count || 0}</span>
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <div class="flex items-center gap-1 hover:text-red-500 transition-colors cursor-pointer" title="Likes">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                                <span>${post.statistic?.likes_count || 0}</span>
+                            </div>
+                            <div class="flex items-center gap-1 hover:text-teal-600 transition-colors cursor-pointer" title="Comments">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                                <span>${post.statistic?.comments_count || 0}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        loadPublishedPosts();
+    </script>
+    
+</body>
+</html>
